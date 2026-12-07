@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { CATEGORIES } from "@/lib/categories";
 import { TAX_TYPES } from "@/lib/tax";
+import { parseSlipIds } from "@/lib/slip-export";
 
 type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -141,6 +142,21 @@ export async function confirmSlip(slipId: string, itemsJson: string): Promise<Ac
 
   revalidatePath(`/slips/${slipId}`);
   revalidatePath("/slips");
+  return { ok: true };
+}
+
+/** 체크한 거래명세표를 한 번에 삭제한다. 현재 식당 것만 지우며, 품목(미등록 품목 포함)은 함께 삭제된다. */
+export async function deleteSlips(slipIds: string[]): Promise<ActionResult> {
+  const session = await requireSession();
+  const ids = parseSlipIds(slipIds.join(","));
+  if (ids.length === 0) return { ok: false, message: "삭제할 거래명세표를 선택해 주세요." };
+
+  const { count } = await db.deliverySlip.deleteMany({ where: { id: { in: ids }, restaurant: session.restaurant } });
+  revalidatePath("/slips");
+  revalidatePath("/unmatched-items");
+  revalidatePath("/dashboard");
+  revalidatePath("/reports");
+  if (count === 0) return { ok: false, message: "이미 삭제되었거나 다른 식당의 거래명세표입니다." };
   return { ok: true };
 }
 

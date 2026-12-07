@@ -45,6 +45,7 @@ export default function MonthCalendar({
   draftLegendLabel,
   selectedDate,
   headerAction,
+  extraQuery,
 }: {
   basePath: string;
   month: string;
@@ -57,6 +58,8 @@ export default function MonthCalendar({
   selectedDate?: string;
   /** 월 제목 오른쪽(다음달 버튼 옆)에 붙는 추가 버튼. */
   headerAction?: ReactNode;
+  /** 달 이동·전체보기에서 유지할 쿼리 문자열(예: "vendor=abc"). 날짜를 새로 고르면 붙이지 않는다. */
+  extraQuery?: string;
 }) {
   const router = useRouter();
   const today = todayStr();
@@ -69,15 +72,17 @@ export default function MonthCalendar({
   const days = getDaysInMonth(year, monthIdx);
   const canGoNext = month !== currentMonthStr();
 
+  const suffix = extraQuery ? `&${extraQuery}` : "";
+
   function goToMonth(delta: number) {
-    router.push(`${basePath}?month=${shiftMonth(month, delta)}`);
+    router.push(`${basePath}?month=${shiftMonth(month, delta)}${suffix}`, { scroll: false });
   }
 
   function toggleDate(date: string) {
     if (date === selectedDate) {
-      router.push(`${basePath}?month=${month}`);
+      router.push(`${basePath}?month=${month}${suffix}`, { scroll: false });
     } else {
-      router.push(`${basePath}?month=${month}&date=${date}`);
+      router.push(`${basePath}?month=${month}&date=${date}`, { scroll: false });
     }
   }
 
@@ -180,7 +185,7 @@ export default function MonthCalendar({
         {selectedDate && (
           <button
             type="button"
-            onClick={() => router.push(`${basePath}?month=${month}`)}
+            onClick={() => router.push(`${basePath}?month=${month}${suffix}`, { scroll: false })}
             className="text-xs font-medium text-primary-600 hover:underline"
           >
             {monthIdx + 1}월 전체보기
