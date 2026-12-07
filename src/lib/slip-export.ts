@@ -43,6 +43,26 @@ export function groupByDate<T extends { date: string }>(slips: T[]): { date: str
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, list]) => ({ date, slips: list }));
 }
 
+/** 링크 안내의 첫머리. 예: "세림글로벌(2026-12-02 ~ 2026-12-07) 거래명세표" */
+export function shareHeadline(slips: { date: string; vendorName: string }[]): string {
+  const dates = slips.map((s) => s.date).sort();
+  const vendors = [...new Set(slips.map((s) => s.vendorName))].sort((a, b) => a.localeCompare(b, "ko"));
+  const who = vendors.length <= 1 ? (vendors[0] ?? "") : `${vendors[0]} 외 ${vendors.length - 1}곳`;
+  const first = dates[0] ?? "";
+  const last = dates[dates.length - 1] ?? "";
+  return `${who}(${first === last ? first : `${first} ~ ${last}`}) 거래명세표`;
+}
+
+/** 다운로드 링크와 함께 보내는 안내 문구. */
+export function shareMessage(slips: { date: string; vendorName: string }[], url: string, expiresAt: number): string {
+  const until = new Date(expiresAt);
+  return [
+    `${shareHeadline(slips)}입니다.`,
+    `아래 주소를 누르면 파일을 받을 수 있습니다.(${until.getMonth() + 1}/${until.getDate()}까지 다운로드 가능)`,
+    url,
+  ].join("\n");
+}
+
 /** 날짜별 파일 이름. 날짜를 앞에 둬서 파일 목록이 날짜순으로 정렬되게 한다. */
 export function dayFileName(date: string, slips: { vendorName: string }[]): string {
   const vendors = [...new Set(slips.map((s) => s.vendorName))];

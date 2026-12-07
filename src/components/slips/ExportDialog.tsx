@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createSlipShareLink } from "@/actions/share-actions";
-import { exportBaseName, groupByDate } from "@/lib/slip-export";
+import { groupByDate, shareHeadline, shareMessage } from "@/lib/slip-export";
 import { SHARE_LINK_DAYS } from "@/lib/share-token-limits";
 
 export type ExportRow = { id: string; date: string; vendorName: string };
@@ -43,11 +43,7 @@ export default function ExportDialog({
   }, [onClose]);
 
   const days = groupByDate(rows);
-  const subject = exportBaseName(rows).replace(/_/g, " ");
-  const messageFor = (url: string, expiresAt: number) => {
-    const until = new Date(expiresAt);
-    return `${subject}\n아래 주소를 누르면 파일을 받을 수 있습니다. (${until.getMonth() + 1}/${until.getDate()}까지)\n${url}`;
-  };
+  const subject = shareHeadline(rows);
 
   async function createLink(format: "pdf" | "xlsx", split: boolean) {
     setNotice(null);
@@ -86,7 +82,7 @@ export default function ExportDialog({
       return;
     }
     try {
-      await navigator.share({ title: subject, text: messageFor(url, expiresAt) });
+      await navigator.share({ title: subject, text: shareMessage(rows, url, expiresAt) });
     } catch (e) {
       // 공유 창을 그냥 닫은 경우는 오류가 아니다.
       if (e instanceof DOMException && e.name === "AbortError") return;
@@ -99,13 +95,13 @@ export default function ExportDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={mode === "pdf" ? "PDF 저장" : "메일전송"}
+        aria-label={mode === "pdf" ? "PDF 저장" : "카톡/메일공유"}
         className="max-h-full w-full max-w-sm overflow-y-auto rounded-lg bg-white p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-gray-900">{mode === "pdf" ? "PDF 저장" : "메일전송"}</p>
+            <p className="text-base font-semibold text-gray-900">{mode === "pdf" ? "PDF 저장" : "카톡/메일공유"}</p>
             <p className="mt-0.5 text-xs text-gray-500">
               거래명세표 {rows.length}건 · 날짜 {days.length}개
             </p>
@@ -171,7 +167,7 @@ export default function ExportDialog({
                 {step.url}
               </p>
               <a
-                href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(messageFor(step.url, step.expiresAt))}`}
+                href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shareMessage(rows, step.url, step.expiresAt))}`}
                 className={PRIMARY}
               >
                 Gmail로 보내기

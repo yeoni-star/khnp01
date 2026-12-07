@@ -18,7 +18,7 @@ export type SlipListRow = {
   confirmed: boolean;
 };
 
-// 메일전송(휴대폰 공유 창)은 휴대폰·태블릿에서만 쓸 수 있어 PC에서는 버튼을 숨긴다.
+// 카톡/메일공유(휴대폰 공유 창·메일 앱)는 휴대폰·태블릿에서만 쓸 수 있어 PC에서는 버튼을 숨긴다.
 const isTouchDevice = () =>
   /Android|iPhone|iPad/i.test(navigator.userAgent) || window.matchMedia("(pointer: coarse)").matches;
 const noSubscribe = () => () => {};
@@ -135,7 +135,7 @@ export default function SlipList({ rows, emptyText }: { rows: SlipListRow[]; emp
                 onClick={() => setExportMode("mail")}
                 className="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
               >
-                메일전송
+                카톡/메일공유
               </button>
             )}
             <button
@@ -221,9 +221,9 @@ export default function SlipList({ rows, emptyText }: { rows: SlipListRow[]; emp
                 type="button"
                 disabled={!canExport}
                 onClick={() => setExportMode("mail")}
-                className="flex-1 rounded bg-primary-600 text-white py-3 text-sm font-medium disabled:opacity-40"
+                className="flex-[1.5] whitespace-nowrap rounded bg-primary-600 py-3 text-sm font-medium text-white disabled:opacity-40"
               >
-                메일전송
+                카톡/메일공유
               </button>
             )}
             <button
