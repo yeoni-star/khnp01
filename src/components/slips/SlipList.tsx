@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CopySlipButton from "@/components/slips/CopySlipButton";
@@ -18,6 +18,11 @@ export type SlipListRow = {
   confirmed: boolean;
 };
 
+// 메일전송(휴대폰 공유 창)은 휴대폰·태블릿에서만 쓸 수 있어 PC에서는 버튼을 숨긴다.
+const isTouchDevice = () =>
+  /Android|iPhone|iPad/i.test(navigator.userAgent) || window.matchMedia("(pointer: coarse)").matches;
+const noSubscribe = () => () => {};
+
 function StatusBadge({ confirmed }: { confirmed: boolean }) {
   return (
     <span
@@ -32,6 +37,7 @@ function StatusBadge({ confirmed }: { confirmed: boolean }) {
 
 export default function SlipList({ rows, emptyText }: { rows: SlipListRow[]; emptyText: string }) {
   const router = useRouter();
+  const canMail = useSyncExternalStore(noSubscribe, isTouchDevice, () => false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [exportMode, setExportMode] = useState<"pdf" | "mail" | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -122,14 +128,16 @@ export default function SlipList({ rows, emptyText }: { rows: SlipListRow[]; emp
             >
               PDF로 저장
             </button>
-            <button
-              type="button"
-              disabled={!canExport}
-              onClick={() => setExportMode("mail")}
-              className="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
-            >
-              메일전송
-            </button>
+            {canMail && (
+              <button
+                type="button"
+                disabled={!canExport}
+                onClick={() => setExportMode("mail")}
+                className="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              >
+                메일전송
+              </button>
+            )}
             <button
               type="button"
               disabled={!canExport}
@@ -208,14 +216,16 @@ export default function SlipList({ rows, emptyText }: { rows: SlipListRow[]; emp
             >
               PDF 저장
             </button>
-            <button
-              type="button"
-              disabled={!canExport}
-              onClick={() => setExportMode("mail")}
-              className="flex-1 rounded bg-primary-600 text-white py-3 text-sm font-medium disabled:opacity-40"
-            >
-              메일전송
-            </button>
+            {canMail && (
+              <button
+                type="button"
+                disabled={!canExport}
+                onClick={() => setExportMode("mail")}
+                className="flex-1 rounded bg-primary-600 text-white py-3 text-sm font-medium disabled:opacity-40"
+              >
+                메일전송
+              </button>
+            )}
             <button
               type="button"
               disabled={!canExport}
