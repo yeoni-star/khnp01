@@ -6,48 +6,59 @@ import { CATEGORY_LABELS } from "@/lib/categories";
 import SlipList from "@/components/slips/SlipList";
 import MonthCalendar from "@/components/common/MonthCalendar";
 import ProfitCalculatorButton from "@/components/slips/ProfitCalculatorButton";
-import { getMonthRange, parseMonthParam, parseDateParam, todayStr } from "@/lib/month-range";
+import { getMonthRange, parseMonthParam, parseDateParam } from "@/lib/month-range";
 import { getMonthlyMaterialCost } from "@/lib/monthly-material-cost";
 import { buildVendorOptions } from "@/lib/slip-vendor-options";
+import { parsePeriod, periodLabel } from "@/lib/slip-period";
+import PeriodSearch from "@/components/slips/PeriodSearch";
 
 export default async function SlipsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; date?: string; vendor?: string }>;
+  searchParams: Promise<{ month?: string; date?: string; vendor?: string; from?: string; to?: string }>;
 }) {
   const sp = await searchParams;
   const month = parseMonthParam(sp.month);
   const { start, end } = getMonthRange(month);
-  // 처음 진입(월/날짜 파라미터가 전혀 없을 때)은 오늘 날짜만 기본으로 보여준다.
-  const selectedDate = parseDateParam(sp.date) ?? (sp.month === undefined && sp.date === undefined ? todayStr() : null);
+  // 기간 지정(며칠부터 며칠까지)이 있으면 날짜 선택보다 우선한다.
+  const period = parsePeriod(sp.from, sp.to);
+  // 날짜를 고르지 않으면(처음 진입 포함) 그 달 전체를 보여준다.
+  const selectedDate = period ? null : parseDateParam(sp.date);
 
   const session = await getSession();
-  const monthSlips = await db.deliverySlip.findMany({
-    where: { restaurant: session!.restaurant, deliveryDate: { gte: start, lte: end } },
-    orderBy: { deliveryDate: "desc" },
-    include: { vendor: true, items: true },
-  });
+  const loadSlips = async (gte: Date, lte: Date) => {
+    const slips = await db.deliverySlip.findMany({
+      where: { restaurant: session!.restaurant, deliveryDate: { gte, lte } },
+      orderBy: { deliveryDate: "desc" },
+      include: { vendor: true, items: true },
+    });
+    // 새 거래명세표 버튼만 누르고 저장을 안 한(품목이 없는 임시저장) 내역은 숨김
+    return slips
+      .filter((s) => s.status === "CONFIRMED" || s.items.length > 0)
+      .map((s) => ({
+        ...s,
+        date: s.deliveryDate.toISOString().slice(0, 10),
+        supply: s.items.reduce((sum, i) => sum + i.amount, 0),
+      }));
+  };
+  const visibleMonthSlips = await loadSlips(start, end);
+  const periodSlips = period
+    ? await loadSlips(new Date(period.from), new Date(`${period.to}T23:59:59.999Z`))
+    : null;
 
-  // 새 거래명세표 버튼만 누르고 저장을 안 한(품목이 없는 임시저장) 내역은 숨김
-  const visibleMonthSlips = monthSlips
-    .filter((s) => s.status === "CONFIRMED" || s.items.length > 0)
-    .map((s) => ({
-      ...s,
-      date: s.deliveryDate.toISOString().slice(0, 10),
-      supply: s.items.reduce((sum, i) => sum + i.amount, 0),
-    }));
-
-  // 날짜를 고르면 그날 계약이 유효한 업체도 함께 보여준다(과거 날짜는 당시 계약 기준).
-  const dayContracts = selectedDate
+  // 날짜나 기간을 고르면 그때 계약이 유효한 업체도 함께 보여준다(과거는 당시 계약 기준).
+  const contractRange = period ?? (selectedDate ? { from: selectedDate, to: selectedDate } : null);
+  const scopeContracts = contractRange
     ? await db.contract.findMany({
-        where: { startDate: { lte: new Date(selectedDate) }, endDate: { gte: new Date(selectedDate) } },
+        where: { startDate: { lte: new Date(contractRange.to) }, endDate: { gte: new Date(contractRange.from) } },
         include: { vendor: true },
       })
     : [];
-  const scopeSlips = selectedDate ? visibleMonthSlips.filter((s) => s.date === selectedDate) : visibleMonthSlips;
+  const scopeSlips =
+    periodSlips ?? (selectedDate ? visibleMonthSlips.filter((s) => s.date === selectedDate) : visibleMonthSlips);
   const vendorOptions = buildVendorOptions(
     scopeSlips.map((s) => ({ vendorId: s.vendorId, vendorName: s.vendor.name, supply: s.supply })),
-    dayContracts.map((c) => ({
+    scopeContracts.map((c) => ({
       vendorId: c.vendorId,
       vendorName: c.vendor.name,
       categoryLabel: CATEGORY_LABELS[c.category],
@@ -69,20 +80,22 @@ export default async function SlipsPage({
   const monthlyMaterialCost = await getMonthlyMaterialCost(month);
   const monthNumber = Number(month.slice(5));
   const dayLabel = selectedDate ? `${Number(selectedDate.slice(5, 7))}/${Number(selectedDate.slice(8))}` : null;
-  const listHref = (id: string | null, date: string | null) =>
-    `/slips?month=${month}${date ? `&date=${date}` : ""}${id ? `&vendor=${id}` : ""}`;
+  const scopeLabel = period ? periodLabel(period) : dayLabel;
+  const scopeQuery = period ? `&from=${period.from}&to=${period.to}` : selectedDate ? `&date=${selectedDate}` : "";
+  const listHref = (id: string | null) => `/slips?month=${month}${scopeQuery}${id ? `&vendor=${id}` : ""}`;
+  // 날짜칸에는 지금 보고 있는 범위를 채운다(기본: 그 달 1일~말일).
+  const shownFrom = period?.from ?? selectedDate ?? `${month}-01`;
+  const shownTo = period?.to ?? selectedDate ?? end.toISOString().slice(0, 10);
 
   const vendorButtonClass = (active: boolean) =>
     `flex items-center justify-between gap-3 rounded border px-3 py-2 text-sm mobile:flex-col mobile:items-start mobile:justify-center mobile:gap-0.5 mobile:py-2.5 ${
       active ? "border-primary-600 bg-primary-50 text-primary-700" : "border-gray-200 text-gray-800 hover:bg-gray-50"
     }`;
-  const tabClass = (active: boolean) =>
-    `rounded px-3 py-1 text-xs font-medium mobile:py-2 ${
-      active ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
-    }`;
-  const emptyText = selectedDate
-    ? "해당 날짜에 등록된 거래명세표가 없습니다."
-    : `${monthNumber}월에 등록된 거래명세표가 없습니다.`;
+  const emptyText = period
+    ? "해당 기간에 등록된 거래명세표가 없습니다."
+    : selectedDate
+      ? "해당 날짜에 등록된 거래명세표가 없습니다."
+      : `${monthNumber}월에 등록된 거래명세표가 없습니다.`;
 
   return (
     <div className="space-y-6 mobile:space-y-4">
@@ -113,28 +126,24 @@ export default async function SlipsPage({
         />
 
         <div className="w-full min-w-0 rounded-md border border-gray-200 bg-white p-4 mobile:p-3">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-gray-900">
-              {dayLabel ? `${dayLabel} 계약 업체` : `${monthNumber}월 납품 업체`}
-            </h2>
-            {selectedDate && (
-              <div className="flex gap-1 rounded bg-gray-100 p-0.5">
-                <span className={tabClass(true)}>{dayLabel}</span>
-                <Link href={listHref(vendorId, null)} scroll={false} className={tabClass(false)}>
-                  {monthNumber}월 전체
-                </Link>
-              </div>
-            )}
-          </div>
+          <h2 className="mb-2 text-sm font-semibold text-gray-900">
+            {period ? `${scopeLabel} 업체` : dayLabel ? `${dayLabel} 계약 업체` : `${monthNumber}월 납품 업체`}
+          </h2>
+          <PeriodSearch
+            key={`${shownFrom}|${shownTo}`}
+            defaultFrom={shownFrom}
+            defaultTo={shownTo}
+            vendorId={sp.vendor || null}
+          />
           <div className="grid grid-cols-2 gap-2">
-            <Link href={listHref(null, selectedDate)} scroll={false} className={vendorButtonClass(!vendorId)}>
+            <Link href={listHref(null)} scroll={false} className={vendorButtonClass(!vendorId)}>
               <span className="font-medium">전체 업체</span>
               <span className="text-xs text-gray-500">{scopeSlips.length}건</span>
             </Link>
             {vendorOptions.map((v) => (
               <Link
                 key={v.id}
-                href={listHref(v.id, selectedDate)}
+                href={listHref(v.id)}
                 scroll={false}
                 className={vendorButtonClass(vendorId === v.id)}
               >
@@ -150,7 +159,7 @@ export default async function SlipsPage({
           </div>
           {vendorOptions.length === 0 && (
             <p className="mt-3 text-xs text-gray-400">
-              {dayLabel ? `${dayLabel}에 계약 중인 업체가 없습니다.` : emptyText}
+              {scopeLabel ? `${scopeLabel}에 해당하는 업체가 없습니다.` : emptyText}
             </p>
           )}
         </div>
@@ -158,12 +167,12 @@ export default async function SlipsPage({
 
       {selectedVendorName && (
         <p className="text-sm font-semibold text-gray-900">
-          {selectedVendorName} · {selectedDate ?? `${monthNumber}월 전체`}
+          {selectedVendorName} · {period ? periodLabel(period) : (selectedDate ?? `${monthNumber}월 전체`)}
         </p>
       )}
 
       <SlipList
-        key={`${month}|${selectedDate ?? ""}|${vendorId ?? ""}`}
+        key={`${month}|${scopeQuery}|${vendorId ?? ""}`}
         emptyText={emptyText}
         rows={visibleSlips.map((s) => ({
           id: s.id,

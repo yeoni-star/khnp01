@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { dayFileName, exportBaseName, groupByDate } from "@/lib/slip-export";
+import { describeBrowser } from "@/lib/browser-info";
 
 export type ExportRow = { id: string; date: string; vendorName: string };
 
@@ -35,6 +36,9 @@ export default function ExportDialog({
 }) {
   const [step, setStep] = useState<Step>({ name: "start" });
   const [error, setError] = useState<string | null>(null);
+  // 공유가 실패했을 때 원인 파악용(오류 종류 · 브라우저)
+  const [failure, setFailure] = useState<string | null>(null);
+  const browser = typeof navigator === "undefined" ? null : describeBrowser(navigator.userAgent);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -47,9 +51,20 @@ export default function ExportDialog({
   const days = groupByDate(rows);
   const subject = exportBaseName(rows).replace(/_/g, " ");
 
+  // 이미 만들어 둔 파일을 그대로 저장한다(압축 없이).
+  function download(file: File) {
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
   // 공유 창은 버튼을 누른 직후에만 열 수 있어서, 파일을 먼저 만든 뒤 "보내기"를 따로 누르게 한다.
   async function preparePdf(perDate: boolean) {
     setError(null);
+    setFailure(null);
     setStep({ name: "preparing" });
     try {
       const groups = perDate
@@ -68,19 +83,29 @@ export default function ExportDialog({
     }
   }
 
-  async function share(files: File[]) {
+  // simple: 파일 이름을 영문으로 바꾸고 제목 없이 보낸다(기본 방식이 거부될 때의 대안).
+  async function share(files: File[], simple = false) {
     setError(null);
-    if (!navigator.canShare?.({ files })) {
-      setError("이 기기(브라우저)에서는 바로 첨부할 수 없어요. 아래에서 내려받아 메일에 첨부해 주세요.");
+    const payload: ShareData = simple
+      ? {
+          files: files.map((f, i) => new File([f], `slips_${f.name.slice(0, 10).match(/^[\d-]+$/) ? f.name.slice(0, 10) : i + 1}.pdf`, { type: f.type })),
+        }
+      : { files, title: subject };
+    const fail = (reason: string) => {
+      setFailure(`${reason} · ${browser?.name ?? ""}`);
+      setError("바로 첨부되지 않았어요. 위의 다른 방법을 써 주세요.");
+    };
+    if (!navigator.share || !navigator.canShare?.({ files: payload.files })) {
+      fail("파일 공유 미지원");
       return;
     }
     try {
-      await navigator.share({ files, title: subject });
+      await navigator.share(payload);
       onClose();
     } catch (e) {
       // 공유 창을 그냥 닫은 경우는 오류가 아니다.
       if (e instanceof DOMException && e.name === "AbortError") return;
-      setError("공유 창을 열지 못했어요. 아래에서 내려받아 메일에 첨부해 주세요.");
+      fail(e instanceof Error ? `${e.name}: ${e.message}` : String(e));
     }
   }
 
@@ -122,6 +147,13 @@ export default function ExportDialog({
                 <span className={HINT}>날짜별 PDF {days.length}개를 압축파일(zip)로</span>
               </a>
             </>
+          )}
+
+          {mode === "mail" && browser?.inApp && (
+            <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {browser.name}에서는 첨부가 안 될 수 있어요. 메뉴에서 &quot;다른 브라우저로 열기&quot;를 눌러 Chrome에서 열어
+              주세요.
+            </p>
           )}
 
           {mode === "mail" && step.name === "start" && (
@@ -175,10 +207,23 @@ export default function ExportDialog({
                 Gmail로 보내기
               </button>
               <p className="text-xs text-gray-500">공유 창이 열리면 Gmail을 선택하세요.</p>
-              {error && (
-                <a href={exportUrl(rows, "pdf", step.files.length > 1)} className={CHOICE}>
-                  PDF 내려받기
-                </a>
+              {failure && (
+                <>
+                  <button type="button" onClick={() => share(step.files, true)} className={CHOICE}>
+                    간단한 파일 이름으로 다시 시도
+                  </button>
+                  {step.files.map((file) => (
+                    <button key={file.name} type="button" onClick={() => download(file)} className={CHOICE}>
+                      PDF 내려받기
+                      <span className={`${HINT} break-all`}>{file.name}</span>
+                    </button>
+                  ))}
+                  <a href={`mailto:?subject=${encodeURIComponent(subject)}`} className={CHOICE}>
+                    메일 앱 열기
+                    <span className={HINT}>첨부(클립) 버튼에서 방금 받은 파일을 고르세요 (다운로드 폴더)</span>
+                  </a>
+                  <p className="break-all text-[11px] text-gray-400">오류 정보: {failure}</p>
+                </>
               )}
             </>
           )}
