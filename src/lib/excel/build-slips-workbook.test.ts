@@ -19,7 +19,7 @@ const slips: ExportSlip[] = [
 ];
 
 async function load() {
-  const buffer = await buildSlipsWorkbook("본관", slips);
+  const buffer = await buildSlipsWorkbook("본부", slips);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
   return workbook;
@@ -33,7 +33,8 @@ describe("buildSlipsWorkbook", () => {
 
   it("요약 시트의 총 합계는 공급가액·세액·합계를 모두 더한 값이다", async () => {
     const summary = (await load()).getWorksheet("요약")!;
-    const total = summary.getRow(5);
+    expect(summary.getCell(1, 1).value).toBe("[본부] 거래명세표 요약");
+    const total = summary.getRow(7);
     expect(total.getCell(1).value).toBe("총 합계");
     expect([total.getCell(6).value, total.getCell(7).value, total.getCell(8).value]).toEqual([4200, 349, 4549]);
   });
@@ -60,15 +61,15 @@ describe("parseSlipIds", () => {
 
 describe("exportBaseName", () => {
   it("업체가 하나면 업체명과 기간을 붙인다", () => {
-    expect(exportBaseName(slips)).toBe("거래명세표_세림글로벌_2026-12-01~2026-12-02");
+    expect(exportBaseName("본부", slips)).toBe("본부_거래명세표_세림글로벌_2026-12-01~2026-12-02");
   });
 
   it("여러 업체면 업체 수를 붙인다", () => {
     expect(
-      exportBaseName([
+      exportBaseName("교대", [
         { date: "2026-12-07", vendorName: "가" },
         { date: "2026-12-07", vendorName: "나" },
       ])
-    ).toBe("거래명세표_2개업체_2026-12-07");
+    ).toBe("교대_거래명세표_2개업체_2026-12-07");
   });
 });

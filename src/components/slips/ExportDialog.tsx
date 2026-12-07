@@ -25,10 +25,12 @@ type Step =
 export default function ExportDialog({
   mode,
   rows,
+  restaurantLabel,
   onClose,
 }: {
   mode: "pdf" | "mail";
   rows: ExportRow[];
+  restaurantLabel: string;
   onClose: () => void;
 }) {
   const [step, setStep] = useState<Step>({ name: "start" });
@@ -43,7 +45,7 @@ export default function ExportDialog({
   }, [onClose]);
 
   const days = groupByDate(rows);
-  const subject = shareHeadline(rows);
+  const subject = shareHeadline(restaurantLabel, rows);
 
   async function createLink(format: "pdf" | "xlsx", split: boolean) {
     setNotice(null);
@@ -82,7 +84,7 @@ export default function ExportDialog({
       return;
     }
     try {
-      await navigator.share({ title: subject, text: shareMessage(rows, url, expiresAt) });
+      await navigator.share({ title: subject, text: shareMessage(restaurantLabel, rows, url, expiresAt) });
     } catch (e) {
       // 공유 창을 그냥 닫은 경우는 오류가 아니다.
       if (e instanceof DOMException && e.name === "AbortError") return;
@@ -167,7 +169,7 @@ export default function ExportDialog({
                 {step.url}
               </p>
               <a
-                href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shareMessage(rows, step.url, step.expiresAt))}`}
+                href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shareMessage(restaurantLabel, rows, step.url, step.expiresAt))}`}
                 className={PRIMARY}
               >
                 Gmail로 보내기

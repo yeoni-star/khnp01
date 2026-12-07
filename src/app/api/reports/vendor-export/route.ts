@@ -6,6 +6,7 @@ import { buildVendorReport, formatReportPeriod } from "@/lib/vendor-report";
 import { buildVendorReportWorkbook } from "@/lib/excel/build-vendor-report-workbook";
 import { parseDateRange, parseCategories } from "@/lib/report-period";
 import { CATEGORY_LABELS } from "@/lib/categories";
+import { RESTAURANT_LABELS } from "@/lib/restaurants";
 
 export async function GET(request: NextRequest) {
   const session = await requireSession();
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
     report,
   });
 
-  const filename = encodeURIComponent(`납품보고서_${vendor.name}_${startStr}_${endStr}.xlsx`);
+  const filename = encodeURIComponent(`${RESTAURANT_LABELS[session.restaurant]}_납품보고서_${vendor.name}_${startStr}_${endStr}.xlsx`);
 
   return new NextResponse(Buffer.from(buffer), {
     headers: {

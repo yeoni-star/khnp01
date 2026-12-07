@@ -8,7 +8,7 @@
   --background: #ffffff;
   --foreground: #171717;
 
-  /* 본관(A) 기본 테마 색상 - 기존 blue 팔레트와 동일 */
+  /* 본부(A) 기본 테마 색상 - 기존 blue 팔레트와 동일 */
   --primary-50: #eff6ff;
   --primary-100: #dbeafe;
   --primary-200: #bfdbfe;
@@ -17,7 +17,7 @@
   --primary-700: #1d4ed8;
 }
 
-/* 후문(B) 선택 시 메인컬러를 오렌지 계열로 바꿔서 식당 구분을 직관적으로 표시 */
+/* 교대(B) 선택 시 메인컬러를 오렌지 계열로 바꿔서 식당 구분을 직관적으로 표시 */
 [data-restaurant="B"] {
   --primary-50: #fff7ed;
   --primary-100: #ffedd5;

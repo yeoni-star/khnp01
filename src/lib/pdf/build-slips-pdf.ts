@@ -76,13 +76,13 @@ export function buildSlipsPdf(restaurantLabel: string, slips: ExportSlip[]): Pro
       doc.addPage();
       y = MARGIN;
       if (continued) {
-        write(`${restaurantLabel} · 납품일자 ${day.date} (이어서)`, MARGIN, y, WIDTH, "right");
+        write(`[${restaurantLabel}] 납품일자 ${day.date} (이어서)`, MARGIN, y, WIDTH, "right", true, 11);
         y += HEADING_HEIGHT;
         return;
       }
-      write("거래명세표", MARGIN, y, WIDTH, "center", true, 16);
-      y += 26;
-      write(`${restaurantLabel} · 납품일자 ${day.date}`, MARGIN, y, WIDTH, "right", false, 10);
+      write(`[${restaurantLabel}] 거래명세표`, MARGIN, y, WIDTH, "center", true, 22);
+      y += 34;
+      write(`납품일자 ${day.date}`, MARGIN, y, WIDTH, "right", true, 11);
       y += HEADING_HEIGHT;
     };
     startPage(false);

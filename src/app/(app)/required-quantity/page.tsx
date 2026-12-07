@@ -63,7 +63,7 @@ export default async function RequiredQuantityPage({
     "기간 내 총수량": r.totalQuantity,
   }));
 
-  const restaurantLabel = restaurant === "A" ? "본관" : restaurant === "B" ? "후문" : "전체";
+  const restaurantLabel = restaurant === "A" || restaurant === "B" ? RESTAURANT_LABELS[restaurant] : "전체";
 
   return (
     <div className="space-y-6">
@@ -105,8 +105,8 @@ export default async function RequiredQuantityPage({
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
           >
             <option value="ALL">전체</option>
-            <option value="A">본관</option>
-            <option value="B">후문</option>
+            <option value="A">{RESTAURANT_LABELS.A}</option>
+            <option value="B">{RESTAURANT_LABELS.B}</option>
           </select>
         </div>
         <div>
@@ -161,7 +161,7 @@ export default async function RequiredQuantityPage({
           >
             조회
           </button>
-          <ExportCsvButton data={exportData} filename={`소요수량산출_${restaurantLabel}_${start}_${end}.csv`} />
+          <ExportCsvButton data={exportData} filename={`${restaurantLabel}_소요수량산출_${start}_${end}.csv`} />
           <a
             href={`/api/templates/estimate-excel?start=${start}&end=${end}&vendorId=${vendorId}&category=${category ?? ""}&restaurant=${restaurant}&taxType=TAXABLE`}
             className="rounded border border-primary-300 bg-primary-50 px-3 py-1.5 text-xs font-bold text-primary-700 hover:bg-primary-100 transition"

@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     report,
   });
 
-  const filename = encodeURIComponent(`전체통합요약_${RESTAURANT_LABELS[session.restaurant]}_${startStr}_${endStr}.xlsx`);
+  const filename = encodeURIComponent(`${RESTAURANT_LABELS[session.restaurant]}_전체통합요약_${startStr}_${endStr}.xlsx`);
 
   return new NextResponse(Buffer.from(buffer), {
     headers: {

@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
+import { RESTAURANT_LABELS } from "@/lib/restaurants";
 
 export default function DateFilter({ vendors }: { vendors: { id: string; name: string }[] }) {
   const router = useRouter();
@@ -78,8 +79,8 @@ export default function DateFilter({ vendors }: { vendors: { id: string; name: s
         className="rounded border border-gray-300 px-2 py-1 text-xs bg-white text-gray-700 font-medium"
       >
         <option value="all">식당 전체</option>
-        <option value="A">본관</option>
-        <option value="B">후문</option>
+        <option value="A">{RESTAURANT_LABELS.A}</option>
+        <option value="B">{RESTAURANT_LABELS.B}</option>
       </select>
       <select
         value={category}

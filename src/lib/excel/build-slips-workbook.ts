@@ -6,6 +6,16 @@ const THIN = { style: "thin" as const };
 const BORDER = { top: THIN, left: THIN, right: THIN, bottom: THIN };
 const HEADER_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F4F6" } };
 
+/** 맨 위 큰 제목. 식당 구분이 한눈에 보이게 한다. */
+function writeTitle(sheet: ExcelJS.Worksheet, columns: number, text: string) {
+  sheet.mergeCells(1, 1, 1, columns);
+  const title = sheet.getCell(1, 1);
+  title.value = text;
+  title.font = { bold: true, size: 22 };
+  title.alignment = { horizontal: "center", vertical: "middle" };
+  sheet.getRow(1).height = 34;
+}
+
 function writeHeader(sheet: ExcelJS.Worksheet, rowIdx: number, labels: string[]) {
   labels.forEach((label, i) => {
     const cell = sheet.getCell(rowIdx, i + 1);
@@ -39,8 +49,9 @@ export async function buildSlipsWorkbook(restaurantLabel: string, slips: ExportS
   const workbook = new ExcelJS.Workbook();
 
   const summary = workbook.addWorksheet("요약");
-  writeHeader(summary, 1, ["납품일자", "업체", "면세/과세", "상태", "품목 수", "공급가액", "세액", "합계"]);
-  let rowIdx = 2;
+  writeTitle(summary, 8, `[${restaurantLabel}] 거래명세표 요약`);
+  writeHeader(summary, 3, ["납품일자", "업체", "면세/과세", "상태", "품목 수", "공급가액", "세액", "합계"]);
+  let rowIdx = 4;
   const grand = { count: 0, supply: 0, tax: 0, total: 0 };
   for (const slip of slips) {
     const t = slipTotals(slip.items);
@@ -66,12 +77,9 @@ export async function buildSlipsWorkbook(restaurantLabel: string, slips: ExportS
   const sameYear = new Set(dates.map((d) => d.date.slice(0, 4))).size <= 1;
   for (const day of dates) {
     const sheet = workbook.addWorksheet(sameYear ? day.date.slice(5) : day.date);
-    sheet.mergeCells(1, 1, 1, 7);
-    const title = sheet.getCell(1, 1);
-    title.value = "거래명세표";
-    title.font = { bold: true, size: 16 };
-    title.alignment = { horizontal: "center" };
-    sheet.getCell(2, 1).value = `${restaurantLabel} · 납품일자 ${day.date}`;
+    writeTitle(sheet, 7, `[${restaurantLabel}] 거래명세표`);
+    sheet.getCell(2, 1).value = `납품일자 ${day.date}`;
+    sheet.getCell(2, 1).font = { bold: true, size: 12 };
 
     let r = 4;
     const dayTotals = { supply: 0, tax: 0, total: 0 };

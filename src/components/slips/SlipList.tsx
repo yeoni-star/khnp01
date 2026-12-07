@@ -35,7 +35,15 @@ function StatusBadge({ confirmed }: { confirmed: boolean }) {
   );
 }
 
-export default function SlipList({ rows, emptyText }: { rows: SlipListRow[]; emptyText: string }) {
+export default function SlipList({
+  rows,
+  emptyText,
+  restaurantLabel,
+}: {
+  rows: SlipListRow[];
+  emptyText: string;
+  restaurantLabel: string;
+}) {
   const router = useRouter();
   const canMail = useSyncExternalStore(noSubscribe, isTouchDevice, () => false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -294,7 +302,12 @@ export default function SlipList({ rows, emptyText }: { rows: SlipListRow[]; emp
       </div>
 
       {exportMode && (
-        <ExportDialog mode={exportMode} rows={selectedRows} onClose={() => setExportMode(null)} />
+        <ExportDialog
+          mode={exportMode}
+          rows={selectedRows}
+          restaurantLabel={restaurantLabel}
+          onClose={() => setExportMode(null)}
+        />
       )}
 
       {confirmingDelete && (

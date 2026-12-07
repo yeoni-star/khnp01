@@ -24,7 +24,7 @@ export async function buildExportFile(
 ): Promise<{ filename: string; contentType: string; data: Buffer }> {
   if (!split) {
     return {
-      filename: `${exportBaseName(slips)}.${format}`,
+      filename: `${exportBaseName(restaurantLabel, slips)}.${format}`,
       contentType: CONTENT_TYPES[format],
       data: await buildOne(restaurantLabel, slips, format),
     };
@@ -32,10 +32,10 @@ export async function buildExportFile(
 
   const zip = new JSZip();
   for (const day of groupByDate(slips)) {
-    zip.file(`${dayFileName(day.date, day.slips)}.${format}`, await buildOne(restaurantLabel, day.slips, format));
+    zip.file(`${dayFileName(restaurantLabel, day.date, day.slips)}.${format}`, await buildOne(restaurantLabel, day.slips, format));
   }
   return {
-    filename: `${exportBaseName(slips)}_${format === "pdf" ? "PDF" : "엑셀"}.zip`,
+    filename: `${exportBaseName(restaurantLabel, slips)}_${format === "pdf" ? "PDF" : "엑셀"}.zip`,
     contentType: "application/zip",
     data: await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }),
   };

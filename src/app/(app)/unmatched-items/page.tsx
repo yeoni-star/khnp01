@@ -5,6 +5,7 @@ import DateFilter from "./DateFilter";
 import ExportCsvButton from "./ExportCsvButton";
 import ClickableRow from "./ClickableRow";
 import ContractItemSearchPanel from "./ContractItemSearchPanel";
+import { RESTAURANT_LABELS } from "@/lib/restaurants";
 
 export default async function UnmatchedItemsPage(props: {
   searchParams: Promise<{
@@ -25,7 +26,9 @@ export default async function UnmatchedItemsPage(props: {
       : undefined;
 
   const restaurantLabel =
-    searchParams.restaurant === "A" ? "본관" : searchParams.restaurant === "B" ? "후문" : "전체";
+    searchParams.restaurant === "A" || searchParams.restaurant === "B"
+      ? RESTAURANT_LABELS[searchParams.restaurant]
+      : "전체";
 
   const categoryFilter: CategoryCode | undefined = isCategoryCode(searchParams.category ?? "")
     ? (searchParams.category as CategoryCode)
@@ -88,7 +91,7 @@ export default async function UnmatchedItemsPage(props: {
     });
 
   const rows = enriched.map(({ item, categoryCode }, index) => {
-    const itemRestaurantLabel = item.slip.restaurant === "A" ? "본관" : "후문";
+    const itemRestaurantLabel = RESTAURANT_LABELS[item.slip.restaurant];
     return {
       순번: index + 1,
       식당: itemRestaurantLabel,
@@ -125,7 +128,7 @@ export default async function UnmatchedItemsPage(props: {
 
       <div className="flex items-center justify-between">
         <DateFilter vendors={vendorOptions} />
-        <ExportCsvButton data={rows} filename={`미등록품목_${restaurantLabel}_${new Date().toISOString().slice(0, 10)}.csv`} />
+        <ExportCsvButton data={rows} filename={`${restaurantLabel}_미등록품목_${new Date().toISOString().slice(0, 10)}.csv`} />
       </div>
 
       <div className="grid grid-cols-5 gap-4">

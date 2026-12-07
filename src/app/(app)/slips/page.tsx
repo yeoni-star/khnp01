@@ -11,6 +11,7 @@ import { getMonthlyMaterialCost } from "@/lib/monthly-material-cost";
 import { buildVendorOptions } from "@/lib/slip-vendor-options";
 import { parsePeriod, periodLabel } from "@/lib/slip-period";
 import PeriodSearch from "@/components/slips/PeriodSearch";
+import { RESTAURANT_LABELS } from "@/lib/restaurants";
 
 export default async function SlipsPage({
   searchParams,
@@ -174,6 +175,7 @@ export default async function SlipsPage({
       <SlipList
         key={`${month}|${scopeQuery}|${vendorId ?? ""}`}
         emptyText={emptyText}
+        restaurantLabel={RESTAURANT_LABELS[session!.restaurant]}
         rows={visibleSlips.map((s) => ({
           id: s.id,
           date: s.date,

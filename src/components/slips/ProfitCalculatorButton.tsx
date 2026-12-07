@@ -30,7 +30,7 @@ const DEFAULT_PRICES = ["4000", "4500", "5600"];
 const TIER_LABELS = ["교대", "직원", "협력사"];
 const MAX_HISTORY = 5;
 const PRICES_STORAGE_KEY = "khnp:profit-calc:prices:v1";
-// 식당별로 입력받지 않는 항목(본관은 교대 없음). 입력칸이 없으니 값은 항상 비어 있어 매출에 더해지지 않는다.
+// 식당별로 입력받지 않는 항목(본부는 교대 없음). 입력칸이 없으니 값은 항상 비어 있어 매출에 더해지지 않는다.
 const HIDDEN_TIERS: Record<RestaurantCode, number[]> = { A: [0], B: [] };
 
 function loadSavedPrices(): string[] {

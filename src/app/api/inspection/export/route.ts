@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import type { InspectionColumn } from "@/lib/inspection";
 import { buildInspectionWorkbook } from "@/lib/excel/build-inspection-workbook";
+import { RESTAURANT_LABELS } from "@/lib/restaurants";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
     })),
   });
 
-  const filename = encodeURIComponent(`검수일지_${date}.xlsx`);
+  const filename = encodeURIComponent(`${RESTAURANT_LABELS[session.restaurant]}_검수일지_${date}.xlsx`);
 
   return new NextResponse(Buffer.from(buffer), {
     headers: {

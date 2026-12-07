@@ -4,7 +4,7 @@ import { requireSession } from "@/lib/session";
 import { isTaxTypeCode } from "@/lib/tax";
 import { buildQuantityReport } from "@/lib/quantity-aggregate";
 import { type CategoryCode, CATEGORY_LABELS, isCategoryCode } from "@/lib/categories";
-import { type RestaurantCode } from "@/lib/restaurants";
+import { RESTAURANT_LABELS, type RestaurantCode } from "@/lib/restaurants";
 import ExcelJS from "exceljs";
 
 const THIN = { style: "thin" as const };
@@ -260,9 +260,9 @@ export async function GET(request: NextRequest) {
 
     // 3. 파일 생성 및 전송
     const buffer = await workbook.xlsx.writeBuffer();
-    const restaurantLabel = restaurant === "A" ? "본관" : restaurant === "B" ? "후문" : "전체";
+    const restaurantLabel = restaurant === "A" || restaurant === "B" ? RESTAURANT_LABELS[restaurant] : "전체";
     const filename = encodeURIComponent(
-      `견적의뢰서_${restaurantLabel}_${taxType === "TAXABLE" ? "과세" : "면세"}_${start}_${end}.xlsx`
+      `${restaurantLabel}_견적의뢰서_${taxType === "TAXABLE" ? "과세" : "면세"}_${start}_${end}.xlsx`
     );
 
     return new NextResponse(Buffer.from(buffer), {
