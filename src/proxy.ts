@@ -15,8 +15,9 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+// api/shared-download: 서명·만료를 라우트에서 직접 검증하는 다운로드 링크
 export const config = {
   matcher: [
-    "/((?!login|api/auth/login|logout|_next/static|_next/image|favicon.ico).*)",
+    "/((?!login|api/auth/login|logout|api/shared-download$|_next/static|_next/image|favicon.ico).*)",
   ],
 };
